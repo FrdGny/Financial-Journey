@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Journey | Nazilli 50th Anniversary</title>
+    <style>
+        :root {
+            --primary-color: #1e3a8a; /* Deep Blue */
+            --secondary-color: #10b981; /* Money Green */
+            --danger-color: #ef4444; /* Alert Red */
+            --bg-color: #f3f4f6;
+            --text-color: #1f2937;
+            --card-bg: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .game-container {
+            background-color: var(--card-bg);
+            width: 100%;
+            max-width: 600px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background-color: var(--primary-color);
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .school-name {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .game-title {
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+
+        .dashboard {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 20px;
+            background-color: #e5e7eb;
+            font-weight: bold;
+            font-size: 1.1rem;
+            border-bottom: 2px solid #d1d5db;
+        }
+
+        .balance {
+            color: var(--secondary-color);
+            font-size: 1.3rem;
+        }
+
+        .content {
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        .scenario-box {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 25px;
+            font-size: 1.2rem;
+            line-height: 1.5;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        button {
+            padding: 15px;
+            font-size: 1rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, background-color 0.2s;
+        }
+
+        .btn-option {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-option:hover {
+            background-color: #1e40af;
+            transform: translateY(-2px);
+        }
+
+        .btn-restart {
+            background-color: var(--secondary-color);
+            color: white;
+            display: none;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .btn-restart:hover {
+            background-color: #059669;
+        }
+
+        .feedback {
+            margin-top: 15px;
+            font-weight: bold;
+            min-height: 24px;
+        }
+
+        .feedback.success { color: var(--secondary-color); }
+        .feedback.danger { color: var(--danger-color); }
+
+        .progress-bar {
+            width: 100%;
+            background-color: #e5e7eb;
+            height: 10px;
+            margin-bottom: 20px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: var(--secondary-color);
+            width: 0%;
+            transition: width 0.5s ease-in-out;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <div class="header">
+            <div class="school-name">Nazilli 50th Anniversary Trade Vocational High School</div>
+            <div class="game-title">Financial Journey</div>
+        </div>
+        
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill"></div>
+        </div>
+
+        <div class="dashboard">
+            <div>Day: <span id="day-counter">1</span>/10</div>
+            <div>Goal: $1000</div>
+            <div class="balance">Balance: $<span id="balance-display">200</span></div>
+        </div>
+
+        <div class="content">
+            <div id="game-area">
+                <div class="scenario-box" id="scenario-text">
+                    Welcome to your Financial Journey! Your goal is to reach $1000 in 10 days. Make smart choices.
+                </div>
+                
+                <div class="options" id="options-container">
+                    <button class="btn-option" onclick="startGame()">Start the Journey</button>
+                </div>
+                
+                <div id="feedback-message" class="feedback"></div>
+            </div>
+
+            <button class="btn-restart" id="btn-restart" onclick="resetGame()">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        // Game State
+        let balance = 200;
+        let day = 1;
+        const maxDays = 10;
+        const goalAmount = 1000;
+        
+        // Game Scenarios (Temptations, Investments, Necessities)
+        const allScenarios = [
+            {
+                text: "The newest gaming console just launched and your friends are playing it. It costs $300.",
+                options: [
+                    { text: "Buy it (Lose $300)", impact: -300, message: "You bought the console. Fun, but expensive!", type: "danger" },
+                    { text: "Resist and save your money", impact: 0, message: "Great self-control! You kept your money.", type: "success" }
+                ]
+            },
+            {
+                text: "A local startup is looking for micro-investors. Minimum investment is $150.",
+                options: [
+                    { text: "Invest $150", impact: 250, message: "The startup succeeded! Your $150 turned into $400 (+$250 profit).", type: "success" },
+                    { text: "Too risky, keep the cash", impact: 0, message: "You played it safe. No money lost, no money gained.", type: "" }
+                ]
+            },
+            {
+                text: "You found a part-time weekend job opportunity at a tech store.",
+                options: [
+                    { text: "Take the job (Earn $200)", impact: 200, message: "Hard work pays off! You earned $200.", type: "success" },
+                    { text: "Rest this weekend", impact: 0, message: "Rest is important, but your balance stayed the same.", type: "" }
+                ]
+            },
+            {
+                text: "Your computer broke down and needs repairs to complete your school assignments.",
+                options: [
+                    { text: "Pay for professional repair ($150)", impact: -150, message: "It's a necessity. Your PC is fixed.", type: "danger" },
+                    { text: "Buy a cheap temporary part ($50)", impact: -50, message: "You fixed it temporarily. Saved some cash!", type: "success" }
+                ]
+            },
+            {
+                text: "There is a massive sale on designer clothes online.",
+                options: [
+                    { text: "Buy a branded jacket ($200)", impact: -200, message: "You look stylish, but your wallet is much lighter.", type: "danger" },
+                    { text: "Buy a standard jacket instead ($40)", impact: -40, message: "Smart choice! You got what you needed for less.", type: "success" }
+                ]
+            },
+            {
+                text: "You have an opportunity to take an online coding and design course.",
+                options: [
+                    { text: "Pay for the course ($100)", impact: 150, message: "You used the skills to do freelance work! Earned back $250.", type: "success" },
+                    { text: "Skip it", impact: 0, message: "You saved $100 today, but missed future income.", type: "" }
+                ]
+            },
+            {
+                text: "Your friends invite you to an expensive restaurant for dinner.",
+                options: [
+                    { text: "Go and pay your share ($80)", impact: -80, message: "Great food, but it was costly.", type: "danger" },
+                    { text: "Suggest eating at home ($20)", impact: -20, message: "You had a great time at home and saved $60!", type: "success" }
+                ]
+            }
+        ];
+
+        let currentScenarios = [];
+
+        // DOM Elements
+        const balanceDisplay = document.getElementById("balance-display");
+        const dayCounter = document.getElementById("day-counter");
+        const scenarioText = document.getElementById("scenario-text");
+        const optionsContainer = document.getElementById("options-container");
+        const feedbackMessage = document.getElementById("feedback-message");
+        const btnRestart = document.getElementById("btn-restart");
+        const progressFill = document.getElementById("progress-fill");
+
+        function updateUI() {
+            balanceDisplay.innerText = balance;
+            dayCounter.innerText = day <= maxDays ? day : maxDays;
+            
+            // Update progress bar based on goal
+            let progress = (balance / goalAmount) * 100;
+            if(progress < 0) progress = 0;
+            if(progress > 100) progress = 100;
+            progressFill.style.width = progress + "%";
+        }
+
+        // Shuffle function to make the game random each time
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function startGame() {
+            balance = 200;
+            day = 1;
+            btnRestart.style.display = "none";
+            feedbackMessage.innerText = "";
+            currentScenarios = shuffle([...allScenarios]); // Clone and shuffle
+            updateUI();
+            loadScenario();
+        }
+
+        function loadScenario() {
+            if (day > maxDays || balance < 0) {
+                endGame();
+                return;
+            }
+
+            // Loop scenarios if we run out
+            if (currentScenarios.length === 0) {
+                currentScenarios = shuffle([...allScenarios]);
+            }
+
+            const scenario = currentScenarios.pop();
+            scenarioText.innerText = `Day ${day}: ${scenario.text}`;
+            
+            optionsContainer.innerHTML = "";
+            scenario.options.forEach(option => {
+                const button = document.createElement("button");
+                button.className = "btn-option";
+                button.innerText = option.text;
+                button.onclick = () => makeChoice(option.impact, option.message, option.type);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function makeChoice(impact, message, type) {
+            balance += impact;
+            day++;
+            
+            feedbackMessage.innerText = message;
+            feedbackMessage.className = "feedback " + type;
+
+            updateUI();
+
+            // Small delay so user can read feedback before next scenario
+            optionsContainer.innerHTML = "";
+            setTimeout(() => {
+                feedbackMessage.innerText = "";
+                loadScenario();
+            }, 2500);
+        }
+
+        function endGame() {
+            scenarioText.innerHTML = "<strong>Journey Complete!</strong><br><br>";
+            
+            if (balance < 0) {
+                scenarioText.innerHTML += "Oh no! You went bankrupt. Budgeting is hard, but practice makes perfect.";
+                scenarioText.style.color = "var(--danger-color)";
+            } else if (balance >= goalAmount) {
+                scenarioText.innerHTML += "🎉 Congratulations! You reached your goal of $1000! You are a master of financial management!";
+                scenarioText.style.color = "var(--secondary-color)";
+            } else {
+                scenarioText.innerHTML += `You survived the journey and ended with <strong>$${balance}</strong>. You didn't quite reach the $1000 goal, but you managed your money well!`;
+            }
+
+            optionsContainer.innerHTML = "";
+            btnRestart.style.display = "block";
+        }
+    </script>
+</body>
+</html>
